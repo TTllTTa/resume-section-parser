@@ -1,4 +1,8 @@
 """标准库 unittest，不需要装任何依赖：python -m unittest -v"""
+import json
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 from parser import parse, section
@@ -32,6 +36,22 @@ class ParseTest(unittest.TestCase):
 
     def test_empty_text(self):
         self.assertIn("errorMessage", parse("   "))
+
+
+class CliTest(unittest.TestCase):
+    def test_sample_file_outputs_json(self):
+        root = Path(__file__).resolve().parent
+        result = subprocess.run(
+            [sys.executable, "parser.py", "sample-resume.txt"],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual("张三", data["BASIC_INFO"]["name"])
+        self.assertIn("南京邮电大学 软件工程（本科） 2024.09 - 2028.06", data["EDUCATION"])
 
 
 if __name__ == "__main__":

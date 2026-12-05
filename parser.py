@@ -5,7 +5,11 @@
 """
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import sys
+from pathlib import Path
 
 PHONE = re.compile(r"1[3-9]\d{9}")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -79,3 +83,31 @@ def _is_boundary(line: str, current: str) -> bool:
 def _first(text: str, pattern: re.Pattern) -> str | None:
     match = pattern.search(text or "")
     return match.group() if match else None
+
+
+def main(argv: list[str] | None = None) -> int:
+    cli = argparse.ArgumentParser(
+        description="把简历纯文本按章节切分并输出 JSON。"
+    )
+    cli.add_argument(
+        "path",
+        nargs="?",
+        help="UTF-8 文本文件；省略或传入 - 时从标准输入读取。",
+    )
+    args = cli.parse_args(argv)
+
+    try:
+        if args.path and args.path != "-":
+            text = Path(args.path).read_text(encoding="utf-8")
+        else:
+            text = sys.stdin.read()
+    except OSError as exc:
+        print(f"无法读取输入：{exc}", file=sys.stderr)
+        return 2
+
+    print(json.dumps(parse(text), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
